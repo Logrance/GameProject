@@ -70,51 +70,29 @@ class FallingBlocks {
         this.posY = 900;
         this.domElement = null;
         this.type = Math.floor(Math.random() * 6);
-
+        this.blockImages = ["block1.png", "block2.png", "block3.png", "block4.png", "block5.png", "block6.png"];
         this.createDomElement();
+        this.updateBlockImage();
     }
 
     createDomElement() {
         this.domElement = document.createElement("div");
-    
         this.domElement.setAttribute("class", "block");
         this.domElement.style.width = this.width + "px";
         this.domElement.style.height = this.height + "px";
         this.domElement.style.left = this.posX + "px";
         this.domElement.style.bottom = this.posY + "px";
 
-        if(this.type === 0){
-            this.domElement.style.backgroundImage = 'url("./css/block1.png")';
-            this.domElement.style.backgroundRepeat = 'no-repeat';
-        }
-
-        if(this.type === 1){
-            this.domElement.style.backgroundImage = 'url("./css/block2.png")';
-            this.domElement.style.backgroundRepeat = 'no-repeat';
-        }
-
-        if(this.type === 2){
-            this.domElement.style.backgroundImage = 'url("./css/block3.png")';
-            this.domElement.style.backgroundRepeat = 'no-repeat';
-        }
-
-        if(this.type === 3){
-            this.domElement.style.backgroundImage = 'url("./css/block4.png")';
-            this.domElement.style.backgroundRepeat = 'no-repeat';
-        }
-
-        if(this.type === 4){
-            this.domElement.style.backgroundImage = 'url("./css/block5.png")';
-            this.domElement.style.backgroundRepeat = 'no-repeat';
-        }
-
-        if(this.type === 5) {
-            this.domElement.style.backgroundImage = 'url("./css/block6.png")';
-            this.domElement.style.backgroundRepeat = 'no-repeat';
-        }
-
+        
         const board = document.getElementById("board");
         board.appendChild(this.domElement);
+
+    }
+
+    updateBlockImage() {
+        const bodyName = this.blockImages[this.type];
+        this.domElement.style.backgroundImage = `url('./css/${bodyName}')`;
+        this.domElement.style.backgroundRepeat = 'no-repeat';
     }
 
     moveDown() {
@@ -253,8 +231,7 @@ setInterval(() => {
             case 5:
                 if(player.imageCounter > 0){
                     player.imageCounter--;
-                    player.updatePlayerImage();
-                    
+                    player.updatePlayerImage();  
                 }
                 break;
         }
@@ -271,5 +248,5 @@ setInterval(() => {
         }
     });
     fallingBlocks = fallingBlocks.filter((blockInstance) => blockInstance.isDead !== true)
-    console.log(fallingBlocks.length)
+
 }, 10);
