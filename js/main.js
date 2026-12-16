@@ -122,10 +122,11 @@ class FallingBlocks {
         this.domElement.style.bottom = this.posY + "px";
     }
 
+
 }
 
 const player = new Player();
-const fallingBlocks = [];
+let fallingBlocks = [];
 
 //timer code
 
@@ -195,12 +196,21 @@ setInterval(() => {
     fallingBlocks.forEach((blockInstance) => {
         blockInstance.moveDown();
 
+        if (blockInstance.posY + blockInstance.height < 0){
+                blockInstance.domElement.remove();
+                blockInstance.isDead = true;
+            }
+
+
         if(
             player.posX < blockInstance.posX + blockInstance.width &&
             player.posX + player.width > blockInstance.posX &&
             player.posY < blockInstance.posY + blockInstance.height &&
             player.posY + player.height > blockInstance.posY
         ) {
+
+            blockInstance.isDead = true
+
                 
         switch(blockInstance.type) {
             case 0:
@@ -257,8 +267,9 @@ setInterval(() => {
             
             //remove block from the DOM
             blockInstance.domElement.remove()
-        
+
         }
     });
-
+    fallingBlocks = fallingBlocks.filter((blockInstance) => blockInstance.isDead !== true)
+    console.log(fallingBlocks.length)
 }, 10);
