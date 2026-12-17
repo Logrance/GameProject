@@ -83,7 +83,7 @@ class FallingBlocks {
         this.domElement.style.left = this.posX + "px";
         this.domElement.style.bottom = this.posY + "px";
 
-        
+
         const board = document.getElementById("board");
         board.appendChild(this.domElement);
 
@@ -103,45 +103,133 @@ class FallingBlocks {
 
 }
 
-const player = new Player();
-let fallingBlocks = [];
+class Game {
+    constructor() {
+        // the state: player, blocks array, timeLeft
+        this.player = new Player()
+        this.fallingBlocks = []
+        this.timeLeft = 60
+        // plus variables to hold the interval IDs (start them as null)
+        this.loopId = null;
+        this.spawnId = null;
+        this.timerId = null;
 
-//timer code
-
-let timer;
-let timeLeft = 60; // seconds
-
-function gameOver() {
-    clearInterval(timer);
-
-    if(player.imageCounter >= 4) {
-        window.location.href = "winner.html";
-    } else {
-        window.location.href = "loser.html";
     }
-}
 
-function updateTimer() {
-    timeLeft = timeLeft - 1;
-    if (timeLeft >= 0) {
-        document.getElementById("timer").innerHTML = timeLeft;
-    } else {
-        gameOver();
+    start() {
+        // start all three intervals (game loop, spawner, timer) and SAVE each ID
+        this.loopId = setInterval(() => this.update(), 10);
+        this.spawnId = setInterval(() => this.spawnBlock(), 1500);
+        this.timerId = setInterval(() => this.tick(), 1000);
     }
-}
 
-function startTimer() {
-    if (!timer) {
-        timer = setInterval(updateTimer, 1000);
-        updateTimer();
-
-        setInterval(() => {
-            const newBlock = new FallingBlocks();
-            fallingBlocks.push(newBlock);
-        }, 1500);
-        
+    spawnBlock() {
+        const newBlock = new FallingBlocks();
+        this.fallingBlocks.push(newBlock);
     }
-}
+
+    tick() {
+        // once a second: count down, update the #timer display, end the game at 0
+        this.timeLeft = this.timeLeft - 1;
+        if (this.timeLeft >= 0) {
+            document.getElementById("timer").innerHTML = this.timeLeft;
+        } else {
+            this.end();
+        }
+    }
+
+    update() {
+        // the body of the old 10ms game loop: move, collide, the switch, sweep
+        this.fallingBlocks.forEach((blockInstance) => {
+            blockInstance.moveDown();
+
+            if (blockInstance.posY + blockInstance.height < 0){
+                    blockInstance.domElement.remove();
+                    blockInstance.isDead = true;
+                }
+
+
+            if(
+                this.player.posX < blockInstance.posX + blockInstance.width &&
+                this.player.posX + this.player.width > blockInstance.posX &&
+                this.player.posY < blockInstance.posY + blockInstance.height &&
+                this.player.posY + this.player.height > blockInstance.posY
+            ) {
+
+                blockInstance.isDead = true
+                    
+            switch(blockInstance.type) {
+                case 0:
+                    if(this.player.imageCounter === blockInstance.type){
+                    this.player.imageCounter++;
+                    this.player.updatePlayerImage();
+                    }
+                    break;
+                case 1:
+                    if(this.player.imageCounter === blockInstance.type){
+                    this.player.imageCounter++;
+                    this.player.updatePlayerImage();
+                    }
+                    break;
+                case 2:
+                    if(this.player.imageCounter === blockInstance.type){
+                    this.player.imageCounter++;
+                    this.player.updatePlayerImage();
+                    }
+                    break;
+                case 3:
+                    if(this.player.imageCounter === blockInstance.type){
+                    this.player.imageCounter++;
+                    this.player.updatePlayerImage();
+                    }
+                    break;
+                case 4:
+                    if(this.player.imageCounter === blockInstance.type){
+                    this.player.imageCounter++;
+                    this.player.updatePlayerImage();
+                    //Game over on having all the body parts
+                    this.end();
+                    }
+                    break;
+                case 5:
+                    if(this.player.imageCounter > 0){
+                        this.player.imageCounter--;
+                        this.player.updatePlayerImage();  
+                    }
+                    break;
+            }
+                    
+                
+                const maxImageCount = 5;
+                this.player.imageCounter = Math.min(maxImageCount - 1, this.player.imageCounter);
+
+                this.player.updatePlayerImage();
+                
+                //remove block from the DOM
+                blockInstance.domElement.remove()
+
+            }
+    });
+    this.fallingBlocks = this.fallingBlocks.filter((blockInstance) => blockInstance.isDead !== true)
+
+    }
+
+    end() {
+        // stop ALL THREE intervals, then go to winner.html or loser.html
+        clearInterval(this.loopId);
+        clearInterval(this.spawnId);
+        clearInterval(this.timerId);
+
+        if(this.player.imageCounter >= 4) {
+            window.location.href = "winner.html";
+        } else {
+            window.location.href = "loser.html";
+        }
+        }
+    }
+
+
+const game = new Game();
 
 document.addEventListener("DOMContentLoaded", function() {
     const greeting = document.getElementById("greeting");
@@ -149,104 +237,22 @@ document.addEventListener("DOMContentLoaded", function() {
 
     document.getElementById("start-button").addEventListener("click", function() {
         greeting.style.display = "none";
-        startTimer();
+        game.start();
     });
 });
 
-
 document.addEventListener("keydown", (e) => {
     if(e.code === 'ArrowLeft') {
-        player.moveLeft();
+        game.player.moveLeft();
     } else if(e.code === 'ArrowRight') {
-        player.moveRight();
+        game.player.moveRight();
     } else if(e.code === 'Enter') {
-        player.jump();
+        game.player.jump();
     } 
 });
 
 document.addEventListener("keyup", (e) => {
     if(e.code === 'Enter') {
-        player.fall();
+        game.player.fall();
     }
-});
-
-setInterval(() => {
-    fallingBlocks.forEach((blockInstance) => {
-        blockInstance.moveDown();
-
-        if (blockInstance.posY + blockInstance.height < 0){
-                blockInstance.domElement.remove();
-                blockInstance.isDead = true;
-            }
-
-
-        if(
-            player.posX < blockInstance.posX + blockInstance.width &&
-            player.posX + player.width > blockInstance.posX &&
-            player.posY < blockInstance.posY + blockInstance.height &&
-            player.posY + player.height > blockInstance.posY
-        ) {
-
-            blockInstance.isDead = true
-
-                
-        switch(blockInstance.type) {
-            case 0:
-                if(player.imageCounter < 1){
-                player.imageCounter++;
-                player.updatePlayerImage();
-                console.log(player.imageCounter)
-                }
-                break;
-            case 1:
-                if(player.imageCounter < 2 && player.imageCounter === 1){
-                player.imageCounter++;
-                player.updatePlayerImage();
-                console.log(player.imageCounter)
-                }
-                break;
-            case 2:
-                if(player.imageCounter < 3 && player.imageCounter === 2){
-                player.imageCounter++;
-                player.updatePlayerImage();
-                console.log(player.imageCounter)
-                }
-                break;
-            case 3:
-                if(player.imageCounter < 4 && player.imageCounter === 3){
-                player.imageCounter++;
-                player.updatePlayerImage();
-                console.log(player.imageCounter)
-                }
-                break;
-            case 4:
-                if(player.imageCounter < 5 && player.imageCounter === 4){
-                player.imageCounter++;
-                player.updatePlayerImage();
-                //Game over on having all the body parts
-                gameOver();
-                console.log(gameOver());
-                }
-                break;
-            case 5:
-                if(player.imageCounter > 0){
-                    player.imageCounter--;
-                    player.updatePlayerImage();  
-                }
-                break;
-        }
-                
-            
-            const maxImageCount = 5;
-            player.imageCounter = Math.min(maxImageCount - 1, player.imageCounter);
-
-            player.updatePlayerImage();
-            
-            //remove block from the DOM
-            blockInstance.domElement.remove()
-
-        }
-    });
-    fallingBlocks = fallingBlocks.filter((blockInstance) => blockInstance.isDead !== true)
-
-}, 10);
+});  
