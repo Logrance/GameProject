@@ -62,7 +62,7 @@ class Player {
 
 }
 
-class FallingBlocks {
+class FallingBlock {
     constructor() {
         this.width = 60;
         this.height = 90;
@@ -107,7 +107,7 @@ class Game {
     constructor() {
         // the state: player, blocks array, timeLeft
         this.player = new Player()
-        this.fallingBlocks = []
+        this.block = []
         this.timeLeft = 60
         // plus variables to hold the interval IDs (start them as null)
         this.loopId = null;
@@ -124,8 +124,8 @@ class Game {
     }
 
     spawnBlock() {
-        const newBlock = new FallingBlocks();
-        this.fallingBlocks.push(newBlock);
+        const newBlock = new FallingBlock();
+        this.block.push(newBlock);
     }
 
     tick() {
@@ -140,7 +140,7 @@ class Game {
 
     update() {
         // the body of the old 10ms game loop: move, collide, the switch, sweep
-        this.fallingBlocks.forEach((blockInstance) => {
+        this.block.forEach((blockInstance) => {
             blockInstance.moveDown();
 
             if (blockInstance.posY + blockInstance.height < 0){
@@ -210,7 +210,7 @@ class Game {
 
             }
     });
-    this.fallingBlocks = this.fallingBlocks.filter((blockInstance) => blockInstance.isDead !== true)
+    this.block = this.block.filter((blockInstance) => blockInstance.isDead !== true)
 
     }
 
