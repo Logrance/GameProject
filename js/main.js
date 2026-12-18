@@ -32,6 +32,16 @@ class Player extends GameObject {
         this.updatePlayerImage()
     }
 
+    applyInput(input) {
+        if (input.left) this.moveLeft();
+        if (input.right) this.moveRight();
+        if (input.jump) {
+            this.jump();
+        } else {
+            this.fall();
+        }
+    }
+
     addPart() {
         this.imageCounter++
         this.updatePlayerImage()
@@ -51,14 +61,14 @@ class Player extends GameObject {
 
     moveLeft() {
         if (this.posX > 0) {
-            this.posX -= 10;
+            this.posX -= 5;
             this.updatePosition();
         }
     }
 
     moveRight() {
         if (this.posX + this.width < 800) {
-            this.posX += 10;
+            this.posX += 5;
             this.updatePosition();
         }
     }
@@ -96,25 +106,25 @@ class FallingBlock extends GameObject {
     }
 
     moveDown() {
-        this.posY -= 3;
+        this.posY -= 5;
         this.updatePosition();
     }
 
 
 }
 
-class BodyPart extends FallingBlock{
+class BodyPart extends FallingBlock {
     constructor(type) {
         super(type)
     }
-    onCollide(player){
+    onCollide(player) {
         if (player.imageCounter === this.type) {
             player.addPart();
         }
     }
 }
 
-class Axe extends FallingBlock{
+class Axe extends FallingBlock {
     constructor() {
         super(5)
     }
@@ -127,21 +137,17 @@ class Axe extends FallingBlock{
 class Game {
     constructor() {
         // the state: player, blocks array, timeLeft
-        this.player = new Player()
-        this.blocks = []
-        this.timeLeft = 60
-        // plus variables to hold the interval IDs (start them as null)
-        this.loopId = null;
-        this.spawnId = null;
-        this.timerId = null;
-
+        this.input = { left: false, right: false, jump: false };
+        this.player = new Player();
+        this.blocks = [];
+        this.timeLeft = 60;
+        this.frame = 0;
+        this.loopid = null;
     }
 
     start() {
-        // start all three intervals (game loop, spawner, timer) and SAVE each ID
-        this.loopId = setInterval(() => this.update(), 10);
-        this.spawnId = setInterval(() => this.spawnBlock(), 1500);
-        this.timerId = setInterval(() => this.tick(), 1000);
+        // start game loop
+        this.loopId = setInterval(() => this.update(), 1000/60);
     }
 
     spawnBlock() {
@@ -161,7 +167,15 @@ class Game {
     }
 
     update() {
-        // the body of the old 10ms game loop: move, collide, sweep
+        // the body of step of the game: move, collide, sweep
+        this.frame++
+        if (this.frame % 90 === 0) {
+            this.spawnBlock();
+        }
+        if (this.frame % 60 === 0) {
+            this.tick();
+        }
+        this.player.applyInput(this.input)
         this.blocks.forEach((blockInstance) => {
             blockInstance.moveDown();
 
@@ -192,10 +206,7 @@ class Game {
     }
 
     end() {
-        // stop ALL THREE intervals, then go to winner.html or loser.html
         clearInterval(this.loopId);
-        clearInterval(this.spawnId);
-        clearInterval(this.timerId);
 
         if (this.player.imageCounter >= 5) {
             window.location.href = "winner.html";
@@ -212,24 +223,20 @@ document.addEventListener("DOMContentLoaded", function () {
     const greeting = document.getElementById("greeting");
     greeting.style.display = "block";
 
+    document.addEventListener("keydown", (e) => {
+        if (e.code === 'ArrowLeft') game.input.left = true;
+        if (e.code === 'ArrowRight') game.input.right = true;
+        if (e.code === 'Enter') game.input.jump = true;
+    });
+
+    document.addEventListener("keyup", (e) => {
+        if (e.code === 'ArrowLeft') game.input.left = false;
+        if (e.code === 'ArrowRight') game.input.right = false;
+        if (e.code === 'Enter') game.input.jump = false;
+    });
+
     document.getElementById("start-button").addEventListener("click", function () {
         greeting.style.display = "none";
         game.start();
     });
 });
-
-document.addEventListener("keydown", (e) => {
-    if (e.code === 'ArrowLeft') {
-        game.player.moveLeft();
-    } else if (e.code === 'ArrowRight') {
-        game.player.moveRight();
-    } else if (e.code === 'Enter') {
-        game.player.jump();
-    }
-});
-
-document.addEventListener("keyup", (e) => {
-    if (e.code === 'Enter') {
-        game.player.fall();
-    }
-});  
