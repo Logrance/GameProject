@@ -32,6 +32,18 @@ class Player extends GameObject {
         this.updatePlayerImage()
     }
 
+    addPart() {
+        this.imageCounter++
+        this.updatePlayerImage()
+    }
+
+    loseLimb() {
+        if (this.imageCounter > 0) {
+            this.imageCounter--
+            this.updatePlayerImage()
+        }
+    }
+
     updatePlayerImage() {
         const imageName = this.imageFilenames[this.imageCounter];
         this.domElement.style.backgroundImage = `url('./css/${imageName}')`;
@@ -67,11 +79,11 @@ class Player extends GameObject {
 }
 
 class FallingBlock extends GameObject {
-    constructor() {
+    constructor(type) {
         const width = 60;
         const posX = Math.floor(Math.random() * (800 - width + 1));
         super(posX, 900, width, 90)
-        this.type = Math.floor(Math.random() * 6);
+        this.type = type;
         this.blockImages = ["block1.png", "block2.png", "block3.png", "block4.png", "block5.png", "block6.png"];
         this.updateBlockImage();
         this.domElement.setAttribute("class", "block");
@@ -89,6 +101,27 @@ class FallingBlock extends GameObject {
     }
 
 
+}
+
+class BodyPart extends FallingBlock{
+    constructor(type) {
+        super(type)
+    }
+    onCollide(player){
+        if (player.imageCounter === this.type) {
+            player.addPart();
+        }
+    }
+}
+
+class Axe extends FallingBlock{
+    constructor() {
+        super(5)
+    }
+
+    onCollide(player) {
+        player.loseLimb();
+    }
 }
 
 class Game {
@@ -112,7 +145,8 @@ class Game {
     }
 
     spawnBlock() {
-        const newBlock = new FallingBlock();
+        const type = Math.floor(Math.random() * 6);
+        const newBlock = type === 5 ? new Axe() : new BodyPart(type);
         this.blocks.push(newBlock);
     }
 
@@ -127,7 +161,7 @@ class Game {
     }
 
     update() {
-        // the body of the old 10ms game loop: move, collide, the switch, sweep
+        // the body of the old 10ms game loop: move, collide, sweep
         this.blocks.forEach((blockInstance) => {
             blockInstance.moveDown();
 
@@ -145,57 +179,12 @@ class Game {
             ) {
 
                 blockInstance.isDead = true
+                blockInstance.domElement.remove();
+                blockInstance.onCollide(this.player);
 
-                switch (blockInstance.type) {
-                    case 0:
-                        if (this.player.imageCounter === blockInstance.type) {
-                            this.player.imageCounter++;
-                            this.player.updatePlayerImage();
-                        }
-                        break;
-                    case 1:
-                        if (this.player.imageCounter === blockInstance.type) {
-                            this.player.imageCounter++;
-                            this.player.updatePlayerImage();
-                        }
-                        break;
-                    case 2:
-                        if (this.player.imageCounter === blockInstance.type) {
-                            this.player.imageCounter++;
-                            this.player.updatePlayerImage();
-                        }
-                        break;
-                    case 3:
-                        if (this.player.imageCounter === blockInstance.type) {
-                            this.player.imageCounter++;
-                            this.player.updatePlayerImage();
-                        }
-                        break;
-                    case 4:
-                        if (this.player.imageCounter === blockInstance.type) {
-                            this.player.imageCounter++;
-                            this.player.updatePlayerImage();
-                            //Game over on having all the body parts
-                            this.end();
-                        }
-                        break;
-                    case 5:
-                        if (this.player.imageCounter > 0) {
-                            this.player.imageCounter--;
-                            this.player.updatePlayerImage();
-                        }
-                        break;
+                if (this.player.imageCounter === 5) {
+                    this.end();
                 }
-
-
-                const maxImageCount = 5;
-                this.player.imageCounter = Math.min(maxImageCount - 1, this.player.imageCounter);
-
-                this.player.updatePlayerImage();
-
-                //remove blocks from the DOM
-                blockInstance.domElement.remove()
-
             }
         });
         this.blocks = this.blocks.filter((blockInstance) => blockInstance.isDead !== true)
@@ -208,7 +197,7 @@ class Game {
         clearInterval(this.spawnId);
         clearInterval(this.timerId);
 
-        if (this.player.imageCounter >= 4) {
+        if (this.player.imageCounter >= 5) {
             window.location.href = "winner.html";
         } else {
             window.location.href = "loser.html";
