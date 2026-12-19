@@ -63,26 +63,6 @@ def ridge(seed, height, rough):
 
 
 
-def pines(seed, colour):
-    """A loose treeline of small pines, drawn as stepped triangles on the 4px grid
-    so they stay crisp once the scene is pixelated."""
-    r = random.Random(seed)
-    o = []
-    base = HORIZON - 8                       # they stand on the dark horizon band
-    x = -8
-    while x < W + 8:
-        if r.random() < 0.12:                # the odd gap in the trees
-            x += PX * r.randint(2, 5)
-            continue
-        h = r.randint(3, 8)                  # tree height in art pixels
-        cx = x // PX * PX
-        for k in range(h):                   # one 4px row at a time, narrowing to a point
-            half = max(0, round((h - k) * 0.35 - 0.2))
-            o.append(f'<rect x="{cx - half * PX}" y="{base - (k + 1) * PX}" width="{(2 * half + 1) * PX}" height="{PX}" fill="{colour}"/>')
-        x += PX * r.randint(2, 4)
-    return "".join(o)
-
-
 # ---------------------------------------------------------------- still layer
 def still_svg():
     o = []
@@ -108,8 +88,6 @@ def still_svg():
 
     # one mountain range along the horizon, an even height with a natural outline
     add(f'<polygon points="{ridge(11, 84, 9)} {W},{HORIZON} 0,{HORIZON}" fill="#2a3c84"/>')
-    # and a dark band of pine trees along its foot
-    add(pines(seed=4, colour="#1a2350"))
     add(f'<rect x="0" y="{HORIZON - 9}" width="{W}" height="14" fill="#1a2350"/>')
 
     # the forecourt and one faint kerb line
