@@ -42,16 +42,13 @@ def lamps():
 
 
 def ridge(seed, height, rough):
-    """A hill line as polygon points: a few broad humps, then midpoint
-    displacement for small, uneven peaks. height = tallest rise above the horizon."""
+    """A hill line as polygon points: an even overall height, with midpoint
+    displacement adding small, uneven peaks. height = tallest rise above the horizon."""
     r = random.Random(seed)
     # broad shape: control points every ~130px, joined with straight lines
     xs = list(range(0, W + 131, 130))
-    ys = [r.uniform(0.35, 1.0) * height for _ in xs]
-    # don't let the right-hand side flatten out: a dip, then a rise to a peak near the edge
-    ys[-3] = r.uniform(0.35, 0.5) * height       # x = 650
-    ys[-2] = r.uniform(0.9, 1.0) * height        # x = 780
-    ys[-1] = r.uniform(0.6, 0.75) * height       # just past the edge
+    # a fairly even height all the way across (no big rises or flat stretches)
+    ys = [r.uniform(0.75, 1.0) * height for _ in xs]
     pts = [(x, y) for x, y in zip(xs, ys)]
     # add detail: split each segment and nudge the midpoint, smaller each pass
     amp = rough
@@ -61,7 +58,7 @@ def ridge(seed, height, rough):
             out.append((x0, y0))
             out.append(((x0 + x1) / 2, (y0 + y1) / 2 + r.uniform(-amp, amp)))
         out.append(pts[-1])
-        pts, amp = out, amp * 0.5
+        pts, amp = out, amp * 0.6
     return " ".join(f"{x:.0f},{HORIZON - max(4, y):.0f}" for x, y in pts if x <= W + 20)
 
 
@@ -90,7 +87,7 @@ def still_svg():
 
     # low, natural ridgelines like distant hills at dusk: broad shapes with small
     # irregular peaks and near-flat stretches; the further away, the paler
-    for seed, height, rough, colour in ((11, 88, 6, "#2f4290"), (23, 62, 5, "#27387d"), (37, 36, 3, "#1f2c69")):
+    for seed, height, rough, colour in ((11, 80, 8, "#2f4290"), (23, 56, 7, "#27387d"), (37, 34, 5, "#1f2c69")):
         pts = ridge(seed, height, rough)
         add(f'<polygon points="{pts} {W},{HORIZON} 0,{HORIZON}" fill="{colour}"/>')
     add(f'<rect x="0" y="{HORIZON - 9}" width="{W}" height="14" fill="#1a2350"/>')
