@@ -41,28 +41,6 @@ def lamps():
     return out
 
 
-def ridge(seed, height, rough):
-    """A hill line as polygon points: an even overall height, with midpoint
-    displacement adding small, uneven peaks. height = tallest rise above the horizon."""
-    r = random.Random(seed)
-    # broad shape: control points every ~130px, joined with straight lines
-    xs = list(range(0, W + 131, 130))
-    # a fairly even height all the way across (no big rises or flat stretches)
-    ys = [r.uniform(0.75, 1.0) * height for _ in xs]
-    pts = [(x, y) for x, y in zip(xs, ys)]
-    # add detail: split each segment and nudge the midpoint, smaller each pass
-    amp = rough
-    for _ in range(4):
-        out = []
-        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-            out.append((x0, y0))
-            out.append(((x0 + x1) / 2, (y0 + y1) / 2 + r.uniform(-amp, amp)))
-        out.append(pts[-1])
-        pts, amp = out, amp * 0.6
-    return " ".join(f"{x:.0f},{HORIZON - max(4, y):.0f}" for x, y in pts if x <= W + 20)
-
-
-
 # ---------------------------------------------------------------- still layer
 def still_svg():
     o = []
@@ -86,8 +64,6 @@ def still_svg():
     </defs>""")
     add(f'<rect width="{W}" height="{HORIZON + 5}" fill="url(#sky)"/>')
 
-    # one mountain range along the horizon, an even height with a natural outline
-    add(f'<polygon points="{ridge(11, 84, 9)} {W},{HORIZON} 0,{HORIZON}" fill="#2a3c84"/>')
     add(f'<rect x="0" y="{HORIZON - 9}" width="{W}" height="14" fill="#1a2350"/>')
 
     # the forecourt and one faint kerb line
