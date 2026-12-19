@@ -1,123 +1,187 @@
-"""Generates css/scene.svg: an abstract blue-hour backdrop for the 800x900 board.
+"""Builds the pixel-art blue-hour backdrop for the 800x900 board.
 
-Run:  python3 tools/make_scene.py
-Mood: a modernist glass pavilion glowing at dusk on the edge of a wide, empty
-forecourt. Flat shapes only: a deep blue sky, a low far horizon, a luminous
-pavilion under a thin floating roof held up by branching columns, a line of
-lamps receding into the distance, and a dark open ground for the player.
-Film grain and vignette are separate CSS layers.
+Run:  python3 tools/make_scene.py      (needs Google Chrome and Pillow)
+
+Two layers, both on a 4px pixel grid (200x225 art pixels shown at 800x900):
+  css/scene.png     the still scene: sky, gentle mountains, glowing glass
+                    pavilion, lamp posts, open forecourt. Drawn as an SVG,
+                    rendered by headless Chrome, then shrunk to 200x225 and
+                    colour-reduced so it becomes real pixel art.
+  css/scene_fx.svg  everything that moves, drawn straight onto the same grid:
+                    twinkling stars, flickering lamp glows, and a small plane
+                    crossing the sky with blinking lights.
 """
 import random
+import subprocess
+import tempfile
 from pathlib import Path
 
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
 W, H = 800, 900
+PX = 4                     # one art pixel = 4 screen pixels
+GW, GH = W // PX, H // PX  # 200 x 225 grid
 HORIZON = 640
-FLOOR = 790          # where the player's feet are (bottom 110px is ground)
+COLOURS = 40               # palette size for the still layer (gives retro banding)
+
 rng = random.Random(5)
 
-out = []
-add = out.append
 
-add(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">')
-add("""<defs>
-  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0"    stop-color="#0a1230"/>
-    <stop offset="0.35" stop-color="#16246a"/>
-    <stop offset="0.62" stop-color="#2a3c8c"/>
-    <stop offset="0.71" stop-color="#3d55a2"/>
-  </linearGradient>
-  <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#121a3a"/>
-    <stop offset="0.35" stop-color="#0b1128"/>
-    <stop offset="1" stop-color="#05081a"/>
-  </linearGradient>
-  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#ffffff"/>
-    <stop offset="0.6" stop-color="#dff1ff"/>
-    <stop offset="1" stop-color="#a9cdf2"/>
-  </linearGradient>
-  <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#cfe6ff" stop-opacity="0.45"/>
-    <stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/>
-  </linearGradient>
-  <radialGradient id="halo"><stop offset="0" stop-color="#fff3d6" stop-opacity="0.9"/>
-    <stop offset="0.35" stop-color="#ffe2a8" stop-opacity="0.35"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/></radialGradient>
-  <radialGradient id="pavGlow" cx="0.5" cy="0.6" r="0.6"><stop offset="0" stop-color="#bfe0ff" stop-opacity="0.5"/>
-    <stop offset="1" stop-color="#bfe0ff" stop-opacity="0"/></radialGradient>
-  <radialGradient id="tail"><stop offset="0" stop-color="#ff5a4a" stop-opacity="1"/>
-    <stop offset="1" stop-color="#ff5a4a" stop-opacity="0"/></radialGradient>
-  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.2"/></filter>
-  <filter id="blurBig" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
-</defs>""")
+def lamps():
+    """Lamp positions (x, top of post, scale), receding to the right."""
+    out, x, s = [], 455, 1.0
+    while x < W + 10 and s > 0.15:
+        base = HORIZON + 26 * s
+        out.append((x, base, base - 120 * s, s))
+        x += 95 * s
+        s *= 0.78
+    return out
 
-add("""<style>
-  .lamp { animation: lamp var(--d) ease-in-out infinite alternate; animation-delay: var(--o); }
-  .tw   { animation: tw var(--d) ease-in-out infinite alternate; animation-delay: var(--o); }
-  @keyframes lamp { from { opacity: 1; } to { opacity: 0.75; } }
-  @keyframes tw   { from { opacity: var(--a); } to { opacity: 0.1; } }
-</style>""")
 
-# Sky, a few early stars high up
-add(f'<rect width="{W}" height="{HORIZON + 5}" fill="url(#sky)"/>')
-for _ in range(30):
-    x, y = rng.uniform(0, W), (rng.random() ** 1.6) * 260
-    a = round(rng.uniform(0.25, 0.7), 2)
-    style = f"--a:{a};--d:{rng.uniform(2, 5):.1f}s;--o:-{rng.uniform(0, 5):.1f}s"
-    add(f'<circle class="tw" style="{style}" cx="{x:.0f}" cy="{y:.0f}" r="{rng.choice([0.7, 0.9, 1.1])}" fill="#e8eeff" opacity="{a}"/>')
+# ---------------------------------------------------------------- still layer
+def still_svg():
+    o = []
+    add = o.append
+    add(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">')
+    add("""<defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0a1230"/><stop offset="0.35" stop-color="#16246a"/>
+        <stop offset="0.62" stop-color="#2a3c8c"/><stop offset="0.71" stop-color="#3d55a2"/>
+      </linearGradient>
+      <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#121a3a"/><stop offset="0.35" stop-color="#0b1128"/><stop offset="1" stop-color="#05081a"/>
+      </linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#dff1ff"/><stop offset="1" stop-color="#a9cdf2"/>
+      </linearGradient>
+      <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#cfe6ff" stop-opacity="0.45"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="blurBig" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+    </defs>""")
+    add(f'<rect width="{W}" height="{HORIZON + 5}" fill="url(#sky)"/>')
 
-# A low, dark far horizon: a long thin band, barely higher than the ground
-add(f'<polygon points="0,{HORIZON - 6} 260,{HORIZON - 9} 520,{HORIZON - 5} {W},{HORIZON - 8} {W},{HORIZON + 4} 0,{HORIZON + 4}" fill="#1a2350"/>')
+    # gentle mountains: two soft rolling ridges far behind the forecourt
+    add(f'<path d="M0,{HORIZON - 40} Q120,{HORIZON - 95} 260,{HORIZON - 70} T520,{HORIZON - 88} '
+        f'T{W},{HORIZON - 60} L{W},{HORIZON} L0,{HORIZON} Z" fill="#30438a"/>')
+    add(f'<path d="M0,{HORIZON - 20} Q180,{HORIZON - 55} 360,{HORIZON - 35} T{W},{HORIZON - 42} '
+        f'L{W},{HORIZON} L0,{HORIZON} Z" fill="#243373"/>')
+    add(f'<rect x="0" y="{HORIZON - 9}" width="{W}" height="14" fill="#1a2350"/>')
 
-# The ground: one wide, dark, empty forecourt
-add(f'<rect x="0" y="{HORIZON}" width="{W}" height="{H - HORIZON}" fill="url(#ground)"/>')
-# a faint pale kerb line sweeping in from the left, the only mark on the ground
-add(f'<path d="M0,{HORIZON + 95} L{W},{HORIZON + 22}" stroke="#7f95d6" stroke-width="2" opacity="0.25"/>')
+    # the forecourt and one faint kerb line
+    add(f'<rect x="0" y="{HORIZON}" width="{W}" height="{H - HORIZON}" fill="url(#ground)"/>')
+    add(f'<path d="M0,{HORIZON + 95} L{W},{HORIZON + 22}" stroke="#7f95d6" stroke-width="4" opacity="0.3"/>')
 
-# The pavilion: a glowing glass volume under a thin, floating, tilted roof
-add(f'<ellipse cx="170" cy="{HORIZON - 70}" rx="260" ry="130" fill="url(#pavGlow)"/>')
-glass = f"0,{HORIZON - 150} 330,{HORIZON - 108} 340,{HORIZON + 30} 0,{HORIZON + 58}"
-add(f'<polygon points="{glass}" fill="url(#glass)"/>')
-# light spilling out across the ground in front of it
-add(f'<polygon points="0,{HORIZON + 58} 340,{HORIZON + 30} 430,{HORIZON + 70} 0,{HORIZON + 150}" fill="url(#spill)" opacity="0.4" filter="url(#blurBig)"/>')
-# mullions: thin vertical lines in the glass, closer together with distance
-x = 8
-while x < 330:
-    t = x / 330
-    top = HORIZON - 150 + 42 * t
-    bot = HORIZON + 58 - 28 * t
-    add(f'<line x1="{x:.0f}" y1="{top:.0f}" x2="{x:.0f}" y2="{bot:.0f}" stroke="#7aa0cf" stroke-width="1" opacity="0.6"/>')
-    x += 34 - 18 * t
-# a horizontal transom line
-add(f'<line x1="0" y1="{HORIZON - 40}" x2="335" y2="{HORIZON - 28}" stroke="#7aa0cf" stroke-width="1" opacity="0.5"/>')
-# branching columns: a trunk splitting into a V that holds up the roof
-for cx, base, scale in ((70, HORIZON + 52, 1.0), (190, HORIZON + 43, 0.85), (290, HORIZON + 34, 0.72)):
-    split = base - 95 * scale
-    roof_l = HORIZON - 168 + 0.13 * (cx - 50)
-    add(f'<line x1="{cx}" y1="{base}" x2="{cx}" y2="{split:.0f}" stroke="#9fb6da" stroke-width="{4 * scale:.1f}"/>')
-    for dx in (-48, 48):
-        add(f'<line x1="{cx}" y1="{split:.0f}" x2="{cx + dx * scale:.0f}" y2="{roof_l + 0.13 * dx * scale:.0f}" '
-            f'stroke="#9fb6da" stroke-width="{3 * scale:.1f}"/>')
-# the roof: a thin dark slab overhanging the glass, tilted towards the vanishing point
-add(f'<polygon points="-10,{HORIZON - 176} 378,{HORIZON - 120} 378,{HORIZON - 112} -10,{HORIZON - 160}" fill="#0d1436"/>')
-add(f'<polygon points="-10,{HORIZON - 160} 378,{HORIZON - 112} 378,{HORIZON - 109} -10,{HORIZON - 154}" fill="#e9f4ff" opacity="0.8"/>')
+    # the pavilion: glowing glass under a thin floating roof
+    add(f'<polygon points="0,{HORIZON + 58} 340,{HORIZON + 30} 430,{HORIZON + 70} 0,{HORIZON + 150}" '
+        f'fill="url(#spill)" opacity="0.4" filter="url(#blurBig)"/>')
+    add(f'<polygon points="0,{HORIZON - 150} 330,{HORIZON - 108} 340,{HORIZON + 30} 0,{HORIZON + 58}" fill="url(#glass)"/>')
+    x = 8
+    while x < 330:
+        t = x / 330
+        add(f'<line x1="{x:.0f}" y1="{HORIZON - 150 + 42 * t:.0f}" x2="{x:.0f}" y2="{HORIZON + 58 - 28 * t:.0f}" '
+            f'stroke="#7aa0cf" stroke-width="3" opacity="0.6"/>')
+        x += 40 - 18 * t
+    for cx, base, scale in ((70, HORIZON + 52, 1.0), (190, HORIZON + 43, 0.85), (290, HORIZON + 34, 0.72)):
+        split = base - 95 * scale
+        roof = HORIZON - 168 + 0.13 * (cx - 50)
+        add(f'<line x1="{cx}" y1="{base}" x2="{cx}" y2="{split:.0f}" stroke="#9fb6da" stroke-width="{6 * scale:.1f}"/>')
+        for dx in (-48, 48):
+            add(f'<line x1="{cx}" y1="{split:.0f}" x2="{cx + dx * scale:.0f}" y2="{roof + 0.13 * dx * scale:.0f}" '
+                f'stroke="#9fb6da" stroke-width="{5 * scale:.1f}"/>')
+    add(f'<polygon points="-10,{HORIZON - 178} 378,{HORIZON - 122} 378,{HORIZON - 110} -10,{HORIZON - 158}" fill="#0d1436"/>')
+    add(f'<polygon points="-10,{HORIZON - 158} 378,{HORIZON - 110} 378,{HORIZON - 106} -10,{HORIZON - 152}" fill="#e9f4ff"/>')
 
-# Lamps receding to the right, getting smaller and closer together
-x, s = 455, 1.0
-while x < W + 10 and s > 0.15:
-    base = HORIZON + 26 * s
-    top = base - 120 * s
-    add(f'<line x1="{x:.0f}" y1="{base:.0f}" x2="{x:.0f}" y2="{top:.0f}" stroke="#0b1230" stroke-width="{max(1, 3 * s):.1f}"/>')
-    style = f"--d:{rng.uniform(2.5, 5):.1f}s;--o:-{rng.uniform(0, 4):.1f}s"
-    add(f'<g class="lamp" style="{style}"><circle cx="{x:.0f}" cy="{top:.0f}" r="{34 * s:.0f}" fill="url(#halo)"/>'
-        f'<circle cx="{x:.0f}" cy="{top:.0f}" r="{max(1.2, 4 * s):.1f}" fill="#fff8e6"/></g>')
-    x += 95 * s
-    s *= 0.78
+    # lamp posts (their glow is on the animated layer)
+    for x, base, top, s in lamps():
+        add(f'<line x1="{x:.0f}" y1="{base:.0f}" x2="{x:.0f}" y2="{top:.0f}" stroke="#0b1230" stroke-width="{max(4, 5 * s):.0f}"/>')
 
-# A pair of distant tail lights near the pavilion, the only warm red in the scene
-for dx in (0, 14):
-    add(f'<circle cx="{372 + dx}" cy="{HORIZON + 14}" r="7" fill="url(#tail)"/>'
-        f'<circle cx="{372 + dx}" cy="{HORIZON + 14}" r="1.6" fill="#ffd0c8"/>')
+    add("</svg>")
+    return "\n".join(o)
 
-add("</svg>")
-Path(__file__).resolve().parent.parent.joinpath("css", "scene.svg").write_text("\n".join(out))
-print("wrote css/scene.svg")
+
+def render_still():
+    with tempfile.TemporaryDirectory() as tmp:
+        svg = Path(tmp, "still.svg")
+        png = Path(tmp, "still.png")
+        svg.write_text(still_svg())
+        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                        f"--window-size={W},{H}", f"--screenshot={png}", svg.as_uri()],
+                       check=True, capture_output=True)
+        full = Image.open(png).convert("RGB").crop((0, 0, W, H))
+    small = full.resize((GW, GH), Image.BOX)
+    pixel = small.quantize(colors=COLOURS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pixel.convert("RGB").save(ROOT / "css" / "scene.png")
+
+
+# ------------------------------------------------------------- animated layer
+def fx_svg():
+    o = []
+    add = o.append
+    add(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {GW} {GH}" width="{W}" height="{H}" shape-rendering="crispEdges">')
+    add("""<style>
+      .tw    { animation: tw var(--d) steps(2) infinite alternate; animation-delay: var(--o); }
+      .lamp  { animation: lamp var(--d) steps(3) infinite alternate; animation-delay: var(--o); }
+      .plane { animation: fly 48s steps(240) infinite; }
+      .blink { animation: blink 1.2s steps(1) infinite; }
+      .strobe{ animation: blink 1.2s steps(1) infinite; animation-delay: -0.6s; }
+      @keyframes tw    { from { opacity: var(--a); } to { opacity: 0.15; } }
+      @keyframes lamp  { from { opacity: 1; } to { opacity: 0.6; } }
+      @keyframes fly   { from { transform: translate(-20px, 0); } to { transform: translate(220px, -18px); } }
+      @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } }
+    </style>""")
+
+    # stars: single pixels, a few brighter crosses
+    for _ in range(34):
+        x, y = rng.randrange(0, GW), int((rng.random() ** 1.6) * 70)
+        a = round(rng.uniform(0.35, 0.85), 2)
+        style = f"--a:{a};--d:{rng.uniform(1.5, 4):.1f}s;--o:-{rng.uniform(0, 4):.1f}s"
+        add(f'<rect class="tw" style="{style}" x="{x}" y="{y}" width="1" height="1" fill="#e8eeff" opacity="{a}"/>')
+    for x, y in ((150, 14), (40, 30)):
+        add(f'<g class="tw" style="--a:0.9;--d:3s;--o:-1s" fill="#fff6e0">'
+            f'<rect x="{x}" y="{y}" width="1" height="1"/><rect x="{x - 1}" y="{y}" width="3" height="1" opacity="0.4"/>'
+            f'<rect x="{x}" y="{y - 1}" width="1" height="3" opacity="0.4"/></g>')
+
+    # lamp glows: a bright pixel with a stepped halo around it
+    for x, base, top, s in lamps():
+        gx, gy = round(x / PX), round(top / PX)
+        r = max(1, round(5 * s))
+        style = f"--d:{rng.uniform(2, 4):.1f}s;--o:-{rng.uniform(0, 3):.1f}s"
+        add(f'<g class="lamp" style="{style}">')
+        for k in range(r, 0, -1):          # rounded rings: two overlapping rects make a pixel octagon
+            a = 0.10 + 0.05 * (r - k)
+            add(f'<rect x="{gx - k}" y="{gy - k + 1}" width="{2 * k + 1}" height="{2 * k - 1}" fill="#ffe2a8" opacity="{a}"/>')
+            if k > 1:
+                add(f'<rect x="{gx - k + 1}" y="{gy - k}" width="{2 * k - 1}" height="1" fill="#ffe2a8" opacity="{a}"/>')
+                add(f'<rect x="{gx - k + 1}" y="{gy + k}" width="{2 * k - 1}" height="1" fill="#ffe2a8" opacity="{a}"/>')
+        add(f'<rect x="{gx}" y="{gy}" width="1" height="1" fill="#fff8e6"/></g>')
+
+    # a pair of distant red tail lights by the pavilion
+    for gx in (93, 96):
+        add(f'<rect x="{gx}" y="{(HORIZON + 12) // PX}" width="1" height="1" fill="#ff4f4f"/>')
+
+    # a small plane crossing the sky, climbing gently, with nav lights
+    add('<g class="plane"><g transform="translate(0 48)">')
+    plane = [  # (x, y, w, h, colour)
+        (0, 0, 1, 1, "#9aa6cc"),            # tail fin
+        (0, 1, 10, 1, "#c9d2ea"),           # fuselage
+        (10, 1, 1, 1, "#e8eeff"),           # nose
+        (1, 2, 8, 1, "#7c88b4"),            # belly shade
+        (4, 3, 3, 1, "#5a6594"),            # wing
+    ]
+    for x, y, w, h, c in plane:
+        add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c}"/>')
+    add('<rect class="blink" x="5" y="4" width="1" height="1" fill="#ff4f4f"/>')     # red wing light
+    add('<rect class="strobe" x="0" y="-1" width="1" height="1" fill="#ffffff"/>')   # white tail strobe
+    add("</g></g>")
+    add("</svg>")
+    return "\n".join(o)
+
+
+if __name__ == "__main__":
+    render_still()
+    (ROOT / "css" / "scene_fx.svg").write_text(fx_svg())
+    print("wrote css/scene.png (200x225 pixel art) and css/scene_fx.svg")

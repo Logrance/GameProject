@@ -7,7 +7,7 @@ Output (same filenames the game already loads):
                                       +left arm, +left leg, +head (missing parts
                                       shown as faint ghosts)
   css/block1.png .. css/block5.png    falling parts in collection order
-  css/block6.png                      a pixel-art axe in the same style
+  css/block6.png                      art/axe.png if present, else a generated pixel axe
 "Right" means the character's right, which is on the viewer's left.
 """
 from pathlib import Path
@@ -133,7 +133,8 @@ def main():
 
     for i, name in enumerate(order, start=1):
         boxed(parts[name]).save(OUT / f"block{i}.png")
-    boxed(axe()).save(OUT / "block6.png")
+    axe_art = ROOT / "art" / "axe.png"            # the hand-made axe, already 60x90
+    (Image.open(axe_art).convert("RGBA") if axe_art.exists() else boxed(axe())).save(OUT / "block6.png")
     print("wrote 6 player frames and 6 block sprites to css/")
 
 

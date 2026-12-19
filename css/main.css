@@ -1,4 +1,4 @@
-/* ---------- Palette (shared with css/scene.svg) ---------- */
+/* ---------- Palette ---------- */
 :root {
   --ink: #07090b;
   --teal: #2b5f58;
@@ -24,7 +24,7 @@ body {
   overflow: hidden;
 }
 
-/* ---------- The board: an arcade screen with the dusk scene behind it ---------- */
+/* ---------- The board: an arcade screen with the pixel scene behind it ---------- */
 #board {
   height: 900px;
   width: 800px;
@@ -33,7 +33,11 @@ body {
   left: 50%;
   transform: translate(-50%, -50%) scale(var(--fit));
   overflow: hidden;
-  background: #16246a url("./scene.svg") center / cover no-repeat;
+  background:
+    url("./scene_fx.svg") 0 0 / 100% 100% no-repeat,
+    url("./scene.png") 0 0 / 100% 100% no-repeat,
+    #16246a;
+  image-rendering: pixelated;
   border-radius: 14px;
   box-shadow:
     0 0 0 6px #10171a,
@@ -292,7 +296,8 @@ button {
   text-align: center;
   background:
     linear-gradient(rgba(7, 9, 11, 0.55), rgba(7, 9, 11, 0.85)),
-    #16302f url("./scene.svg") center / cover no-repeat;
+    #16246a url("./scene.png") center / cover no-repeat;
+  image-rendering: pixelated;
 }
 
 #winner-message,
