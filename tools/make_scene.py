@@ -166,21 +166,24 @@ def fx_svg():
     # a small plane crossing the sky, climbing gently, with nav lights
     add('<g class="plane"><g transform="translate(0 48)">')
     plane = [  # (x, y, w, h, colour): a side-on airliner heading right
-        (1, 0, 2, 1, "#8f9cc6"),            # tail fin
+        (1, 0, 2, 1, "#8f9cc6"),            # tail fin, swept back
         (1, 1, 3, 1, "#8f9cc6"),
-        (0, 3, 3, 1, "#8f9cc6"),            # tailplane
-        (2, 2, 13, 1, "#e3e9f8"),           # fuselage, lit top
-        (1, 3, 15, 1, "#b9c4e2"),           # fuselage, middle (the nose is the last pixel)
-        (3, 4, 11, 1, "#8a96c0"),           # belly in shadow
-        (7, 4, 4, 1, "#6a76a8"),            # wing root
-        (6, 5, 3, 1, "#6a76a8"),            # wing, swept back
-        (9, 5, 2, 1, "#4b5585"),            # engine under the wing
+        (2, 2, 3, 1, "#8f9cc6"),
+        (0, 5, 3, 1, "#8f9cc6"),            # tailplane
+        (2, 3, 15, 1, "#e3e9f8"),           # fuselage: lit top
+        (1, 4, 17, 1, "#b9c4e2"),           #           middle, nose at the far right
+        (2, 5, 15, 1, "#8a96c0"),           #           belly in shadow
+        (15, 3, 1, 1, "#3c4677"),           # cockpit window
+        (8, 6, 4, 1, "#6a76a8"),            # near wing, swept back towards the tail
+        (6, 7, 4, 1, "#6a76a8"),
+        (5, 8, 2, 1, "#6a76a8"),            # wingtip
+        (12, 6, 2, 2, "#4b5585"),           # engine pod, ahead of the wing
     ]
     for x, y, w, h, c in plane:
         add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c}"/>')
-    for wx in range(5, 13, 2):              # a row of cabin windows
-        add(f'<rect x="{wx}" y="2" width="1" height="1" fill="#5a6594"/>')
-    add('<rect class="blink" x="5" y="5" width="1" height="1" fill="#ff4f4f"/>')     # red wing light
+    for wx in range(5, 14, 2):              # cabin windows
+        add(f'<rect x="{wx}" y="4" width="1" height="1" fill="#6f7cb0"/>')
+    add('<rect class="blink" x="5" y="9" width="1" height="1" fill="#ff4f4f"/>')     # red wingtip light
     add('<rect class="strobe" x="1" y="-1" width="1" height="1" fill="#ffffff"/>')   # white tail strobe
     add("</g></g>")
     add("</svg>")
