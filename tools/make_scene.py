@@ -165,26 +165,37 @@ def fx_svg():
 
     # a small plane crossing the sky, climbing gently, with nav lights
     add('<g class="plane"><g transform="translate(0 48)">')
-    plane = [  # (x, y, w, h, colour): a side-on airliner heading right
-        (1, 0, 2, 1, "#8f9cc6"),            # tail fin, swept back
-        (1, 1, 3, 1, "#8f9cc6"),
-        (2, 2, 3, 1, "#8f9cc6"),
-        (0, 5, 3, 1, "#8f9cc6"),            # tailplane
-        (2, 3, 15, 1, "#e3e9f8"),           # fuselage: lit top
-        (1, 4, 17, 1, "#b9c4e2"),           #           middle, nose at the far right
-        (2, 5, 15, 1, "#8a96c0"),           #           belly in shadow
-        (15, 3, 1, 1, "#3c4677"),           # cockpit window
-        (8, 6, 4, 1, "#6a76a8"),            # near wing, swept back towards the tail
-        (6, 7, 4, 1, "#6a76a8"),
-        (5, 8, 2, 1, "#6a76a8"),            # wingtip
-        (12, 6, 2, 2, "#4b5585"),           # engine pod, ahead of the wing
+    # a side-on airliner heading right: tall swept fin, white body with a teal
+    # belly, the wing seen edge-on as a long line, engine pods hanging below
+    LIVERY, LIVERY_DARK, WING = "#2a8796", "#1c5f6c", "#5cc3d0"
+    BODY, BODY_SHADE, GREY, INTAKE = "#eef2fa", "#c9d0e0", "#d3d9e6", "#2c3350"
+    plane = [  # (x, y, w, h, colour)
+        (4, 0, 2, 1, LIVERY_DARK),          # tail fin, swept back
+        (4, 1, 3, 1, LIVERY_DARK),
+        (4, 2, 4, 1, LIVERY_DARK),
+        (4, 3, 5, 1, LIVERY_DARK),
+        (9, 4, 11, 1, BODY_SHADE),          # roof line
+        (4, 4, 5, 1, LIVERY_DARK),          # fin root
+        (4, 5, 17, 1, BODY),                # fuselage
+        (3, 6, 19, 1, BODY),
+        (3, 7, 20, 1, LIVERY),              # teal belly
+        (5, 8, 17, 1, LIVERY_DARK),
+        (20, 4, 1, 1, BODY_SHADE),          # rounded nose
+        (21, 5, 1, 1, BODY_SHADE),
+        (22, 6, 1, 1, BODY_SHADE),
+        (0, 7, 13, 1, WING),                # wing, edge-on, reaching back past the tail
+        (8, 9, 4, 1, GREY),                 # near engine pod
+        (12, 9, 1, 1, INTAKE),
+        (16, 9, 2, 1, GREY),                # far engine pod
+        (18, 9, 1, 1, INTAKE),
+        (18, 5, 2, 1, INTAKE),              # cockpit window
     ]
     for x, y, w, h, c in plane:
         add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c}"/>')
-    for wx in range(5, 14, 2):              # cabin windows
-        add(f'<rect x="{wx}" y="4" width="1" height="1" fill="#6f7cb0"/>')
-    add('<rect class="blink" x="5" y="9" width="1" height="1" fill="#ff4f4f"/>')     # red wingtip light
-    add('<rect class="strobe" x="1" y="-1" width="1" height="1" fill="#ffffff"/>')   # white tail strobe
+    for wx in (7, 8, 10, 11, 12, 14, 15, 16):   # cabin windows in groups
+        add(f'<rect x="{wx}" y="6" width="1" height="1" fill="{INTAKE}"/>')
+    add('<rect class="blink" x="0" y="8" width="1" height="1" fill="#ff4f4f"/>')     # red wingtip light
+    add('<rect class="strobe" x="4" y="-1" width="1" height="1" fill="#ffffff"/>')   # white strobe on the fin
     add("</g></g>")
     add("</svg>")
     return "\n".join(o)
