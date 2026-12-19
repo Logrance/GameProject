@@ -5,24 +5,55 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>I want to be human</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Press+Start+2P&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./css/main.css">
-
 </head>
 <body>
-    <!--Greeting-->
+    <!--Title screen-->
     <div id="greeting" class="greeter">
         <div class="greeter-content">
-            <h1>Welcome!</h1>
-            <p id="welcome-text">Want to become human??? Then use the arrow keys to move & collect body parts. Follow this order: right arm, right leg, left arm, left leg, and finally, the head.
-                Remember, falling axes take away your limbs.</p>
-            <button id="start-button">Start Game</button>
+            <h1 class="title">I WANT TO<br>BE HUMAN!</h1>
+            <p class="tagline">catch your body back, one piece at a time</p>
+
+            <p id="welcome-text">Collect the parts in this order:</p>
+            <div class="parts">
+                <img src="./css/block1.png" alt="right arm">
+                <span class="arrow">&#9654;</span>
+                <img src="./css/block2.png" alt="right leg">
+                <span class="arrow">&#9654;</span>
+                <img src="./css/block3.png" alt="left arm">
+                <span class="arrow">&#9654;</span>
+                <img src="./css/block4.png" alt="left leg">
+                <span class="arrow">&#9654;</span>
+                <img src="./css/block5.png" alt="head">
+                <div class="avoid">
+                    <img src="./css/block6.png" alt="axe">
+                    AVOID
+                </div>
+            </div>
+
+            <div class="controls">
+                <span><kbd>&larr;</kbd><kbd>&rarr;</kbd>MOVE</span>
+                <span><kbd>ENTER</kbd>JUMP</span>
+            </div>
+
+            <button id="start-button">PRESS START</button>
         </div>
     </div>
 
-    <div id="board"></div>
+    <div id="board">
+        <div class="hud-title">I want to be human!</div>
+        <div class="hud">
+            <span class="hud-label">TIME</span>
+            <div id="timer">60</div>
+        </div>
+        <div id="vignette"></div>
+        <div id="grain"></div>
+    </div>
 
-    <div id="timer">60</div>
-
+    <script src="./js/fit.js"></script>
     <script src="./js/main.js"></script>
 </body>
 </html>
