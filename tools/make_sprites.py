@@ -1,7 +1,8 @@
-"""Builds the game's sprites from the detective artwork.
+"""Builds the game's sprites from the holiday-goer artwork.
 
 Run:  python3 tools/make_sprites.py
-Input:  art/detective.png (120x120 pixel art, the full character)
+Input:  art/holiday.png (120x120 pixel art, the full character)
+        (art/detective.png is the earlier character, same pose)
 Output (same filenames the game already loads):
   css/newbod.png .. css/newbod5.png   player frames: torso, +right arm, +right leg,
                                       +left arm, +left leg, +head (missing parts
@@ -15,7 +16,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "art" / "detective.png"
+SRC = ROOT / "art" / "holiday.png"
 OUT = ROOT / "css"
 
 BLOCK_W, BLOCK_H = 60, 90
@@ -25,20 +26,17 @@ GHOST_ALPHA = 0.16
 def part_of(x, y, rgba):
     """Which body part a pixel belongs to, by position on the 120x120 sprite."""
     if y <= 30:
-        return "head"
+        return "head"                       # hat, face, neck
     if 31 <= y <= 82:
-        # sleeves slope outwards from the shoulders; hands hang at y 63-80
-        if x < (43 if y < 40 else 41):
+        # the sleeve seams run down x=42 and diagonally out from x=63 on the other side;
+        # the hands hang at y 60-80 (the watch sits on the left wrist)
+        if x <= (41 if y < 56 else 39):    # below the sleeve the shirt's edge is at x=40
             return "right_arm"
         if x > 63 + (y - 33) * 0.25 and (y < 60 or x > 70):
             return "left_arm"
-    if y >= 79:
-        r, g, b, _ = rgba
-        coat = y < 99 and r > 160 and g > 95 and b < 150           # the tan trench coat (ends at the hem)
-        cyan_edge = (r, g, b) == (95, 244, 255) and y < 99 and not 44 <= x <= 72
-        if not coat and not cyan_edge:
-            return "right_leg" if x <= 55 else "left_leg"
-    return "torso"
+    if y >= 95:                             # below the shorts: bare legs and flip-flops
+        return "right_leg" if x <= 57 else "left_leg"
+    return "torso"                          # shirt and shorts
 
 
 def split(src):
