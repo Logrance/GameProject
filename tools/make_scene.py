@@ -169,32 +169,28 @@ def fx_svg():
     # belly, the wing seen edge-on as a long line, engine pods hanging below
     LIVERY, LIVERY_DARK, WING = "#2a8796", "#1c5f6c", "#5cc3d0"
     BODY, BODY_SHADE, GREY, INTAKE = "#eef2fa", "#c9d0e0", "#d3d9e6", "#2c3350"
-    plane = [  # (x, y, w, h, colour)
+    plane = [  # (x, y, w, h, colour): long and slim, 30px nose to tail, 3px body
         (4, 0, 2, 1, LIVERY_DARK),          # tail fin, swept back
         (4, 1, 3, 1, LIVERY_DARK),
         (4, 2, 4, 1, LIVERY_DARK),
-        (4, 3, 5, 1, LIVERY_DARK),
-        (9, 4, 11, 1, BODY_SHADE),          # roof line
-        (4, 4, 5, 1, LIVERY_DARK),          # fin root
-        (4, 5, 17, 1, BODY),                # fuselage
-        (3, 6, 19, 1, BODY),
-        (3, 7, 20, 1, LIVERY),              # teal belly
-        (5, 8, 17, 1, LIVERY_DARK),
-        (20, 4, 1, 1, BODY_SHADE),          # rounded nose
-        (21, 5, 1, 1, BODY_SHADE),
-        (22, 6, 1, 1, BODY_SHADE),
-        (0, 7, 13, 1, WING),                # wing, edge-on, reaching back past the tail
-        (8, 9, 4, 1, GREY),                 # near engine pod
-        (12, 9, 1, 1, INTAKE),
-        (16, 9, 2, 1, GREY),                # far engine pod
-        (18, 9, 1, 1, INTAKE),
-        (18, 5, 2, 1, INTAKE),              # cockpit window
+        (4, 3, 5, 1, LIVERY_DARK),          # fin root
+        (9, 3, 19, 1, BODY_SHADE),          # roof line
+        (3, 4, 26, 1, BODY),                # fuselage with the windows
+        (4, 5, 25, 1, LIVERY),              # teal belly
+        (28, 3, 1, 1, BODY_SHADE),          # rounded nose
+        (29, 4, 1, 1, BODY_SHADE),
+        (0, 5, 16, 1, WING),                # wing, edge-on, reaching back past the tail
+        (10, 6, 3, 1, GREY),                # near engine pod
+        (13, 6, 1, 1, INTAKE),
+        (19, 6, 2, 1, GREY),                # far engine pod
+        (21, 6, 1, 1, INTAKE),
+        (26, 4, 2, 1, INTAKE),              # cockpit window
     ]
     for x, y, w, h, c in plane:
         add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c}"/>')
-    for wx in (7, 8, 10, 11, 12, 14, 15, 16):   # cabin windows in groups
-        add(f'<rect x="{wx}" y="6" width="1" height="1" fill="{INTAKE}"/>')
-    add('<rect class="blink" x="0" y="8" width="1" height="1" fill="#ff4f4f"/>')     # red wingtip light
+    for wx in range(9, 24, 2):              # cabin windows, soft so the slim body still reads as one piece
+        add(f'<rect x="{wx}" y="4" width="1" height="1" fill="#8fa3c8"/>')
+    add('<rect class="blink" x="0" y="6" width="1" height="1" fill="#ff4f4f"/>')     # red wingtip light
     add('<rect class="strobe" x="4" y="-1" width="1" height="1" fill="#ffffff"/>')   # white strobe on the fin
     add("</g></g>")
     add("</svg>")
