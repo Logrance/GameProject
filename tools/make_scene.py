@@ -1,20 +1,19 @@
-"""Generates css/scene.svg: an abstract LA-at-dusk backdrop for the 800x900 board.
+"""Generates css/scene.svg: an abstract blue-hour backdrop for the 800x900 board.
 
 Run:  python3 tools/make_scene.py
-Flat, simplified shapes: a dusk sky (blue to teal to dusty rose to peach), the
-first few stars, hazy layered mountain ridges, a low sprawl with a small cluster
-of downtown towers catching the last light, a few windows lighting up, and a
-plain dark floor for the player. Film grain and vignette are CSS layers.
+Mood: a modernist glass pavilion glowing at dusk on the edge of a wide, empty
+forecourt. Flat shapes only: a deep blue sky, a low far horizon, a luminous
+pavilion under a thin floating roof held up by branching columns, a line of
+lamps receding into the distance, and a dark open ground for the player.
+Film grain and vignette are separate CSS layers.
 """
-import math
 import random
 from pathlib import Path
 
 W, H = 800, 900
-FLOOR = 770          # top of the plain floor strip the player stands on
-rng = random.Random(23)  # fixed seed so the scene is the same every run
-
-WINDOW_LIGHTS = ["#ffd27a", "#ffe9b8", "#ffb37a", "#f3e9c6", "#9fe3d0"]
+HORIZON = 640
+FLOOR = 790          # where the player's feet are (bottom 110px is ground)
+rng = random.Random(5)
 
 out = []
 add = out.append
@@ -22,116 +21,102 @@ add = out.append
 add(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">')
 add("""<defs>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0"    stop-color="#14213a"/>
-    <stop offset="0.25" stop-color="#253f5c"/>
-    <stop offset="0.40" stop-color="#3f6672"/>
-    <stop offset="0.49" stop-color="#9a8a90"/>
-    <stop offset="0.55" stop-color="#e0a087"/>
-    <stop offset="0.61" stop-color="#f6b37e"/>
-    <stop offset="1"    stop-color="#f3ad7c"/>
+    <stop offset="0"    stop-color="#0a1230"/>
+    <stop offset="0.35" stop-color="#16246a"/>
+    <stop offset="0.62" stop-color="#2a3c8c"/>
+    <stop offset="0.71" stop-color="#3d55a2"/>
   </linearGradient>
-  <linearGradient id="hazeUp" x1="0" y1="1" x2="0" y2="0">
-    <stop offset="0" stop-color="#f6c39a" stop-opacity="0.55"/>
-    <stop offset="1" stop-color="#f6c39a" stop-opacity="0"/>
+  <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#121a3a"/>
+    <stop offset="0.35" stop-color="#0b1128"/>
+    <stop offset="1" stop-color="#05081a"/>
   </linearGradient>
-  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#1a1d30"/><stop offset="1" stop-color="#0c0e18"/>
+  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/>
+    <stop offset="0.6" stop-color="#dff1ff"/>
+    <stop offset="1" stop-color="#a9cdf2"/>
   </linearGradient>
-  <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.8"/></filter>
-  <filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.5"/></filter>
+  <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#cfe6ff" stop-opacity="0.45"/>
+    <stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="halo"><stop offset="0" stop-color="#fff3d6" stop-opacity="0.9"/>
+    <stop offset="0.35" stop-color="#ffe2a8" stop-opacity="0.35"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/></radialGradient>
+  <radialGradient id="pavGlow" cx="0.5" cy="0.6" r="0.6"><stop offset="0" stop-color="#bfe0ff" stop-opacity="0.5"/>
+    <stop offset="1" stop-color="#bfe0ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="tail"><stop offset="0" stop-color="#ff5a4a" stop-opacity="1"/>
+    <stop offset="1" stop-color="#ff5a4a" stop-opacity="0"/></radialGradient>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.2"/></filter>
+  <filter id="blurBig" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
 </defs>""")
 
 add("""<style>
-  .tw { animation: tw var(--d) ease-in-out infinite alternate; animation-delay: var(--o); }
-  .on { animation: on var(--d) ease-in-out infinite alternate; animation-delay: var(--o); }
-  @keyframes tw { from { opacity: var(--a); } to { opacity: 0.1; } }
-  @keyframes on { from { opacity: var(--a); } to { opacity: calc(var(--a) * 0.55); } }
+  .lamp { animation: lamp var(--d) ease-in-out infinite alternate; animation-delay: var(--o); }
+  .tw   { animation: tw var(--d) ease-in-out infinite alternate; animation-delay: var(--o); }
+  @keyframes lamp { from { opacity: 1; } to { opacity: 0.75; } }
+  @keyframes tw   { from { opacity: var(--a); } to { opacity: 0.1; } }
 </style>""")
 
-add(f'<rect width="{W}" height="{H}" fill="url(#sky)"/>')
-
-# The first stars of the evening: only a few, and only high up where it's darkest
-for _ in range(45):
-    x, y = rng.uniform(0, W), (rng.random() ** 1.5) * 300
-    r = rng.choice([0.6, 0.8, 1.0, 1.2])
-    a = round(rng.uniform(0.3, 0.85) * (1 - y / 380), 2)
+# Sky, a few early stars high up
+add(f'<rect width="{W}" height="{HORIZON + 5}" fill="url(#sky)"/>')
+for _ in range(30):
+    x, y = rng.uniform(0, W), (rng.random() ** 1.6) * 260
+    a = round(rng.uniform(0.25, 0.7), 2)
     style = f"--a:{a};--d:{rng.uniform(2, 5):.1f}s;--o:-{rng.uniform(0, 5):.1f}s"
-    add(f'<circle class="tw" style="{style}" cx="{x:.0f}" cy="{y:.0f}" r="{r}" fill="#fff6e0" opacity="{a}"/>')
-add('<g class="tw" style="--a:0.95;--d:4s;--o:-1s"><circle cx="612" cy="118" r="5" fill="#fff1d6" opacity="0.45" filter="url(#glow)"/>'
-    '<circle cx="612" cy="118" r="1.8" fill="#ffffff"/></g>')   # the evening star
+    add(f'<circle class="tw" style="{style}" cx="{x:.0f}" cy="{y:.0f}" r="{rng.choice([0.7, 0.9, 1.1])}" fill="#e8eeff" opacity="{a}"/>')
 
+# A low, dark far horizon: a long thin band, barely higher than the ground
+add(f'<polygon points="0,{HORIZON - 6} 260,{HORIZON - 9} 520,{HORIZON - 5} {W},{HORIZON - 8} {W},{HORIZON + 4} 0,{HORIZON + 4}" fill="#1a2350"/>')
 
-def ridge(base, peaks, color, opacity=1.0):
-    """A mountain ridge: straight-edged, flat-coloured, like a cut-paper layer."""
-    pts = [(-20, base)]
-    for px, py in peaks:
-        pts.append((px, py))
-    pts.append((W + 20, base))
-    poly = " ".join(f"{x:.0f},{y:.0f}" for x, y in pts)
-    add(f'<polygon points="-20,{H} {poly} {W + 20},{H}" fill="{color}" opacity="{opacity}"/>')
+# The ground: one wide, dark, empty forecourt
+add(f'<rect x="0" y="{HORIZON}" width="{W}" height="{H - HORIZON}" fill="url(#ground)"/>')
+# a faint pale kerb line sweeping in from the left, the only mark on the ground
+add(f'<path d="M0,{HORIZON + 95} L{W},{HORIZON + 22}" stroke="#7f95d6" stroke-width="2" opacity="0.25"/>')
 
+# The pavilion: a glowing glass volume under a thin, floating, tilted roof
+add(f'<ellipse cx="170" cy="{HORIZON - 70}" rx="260" ry="130" fill="url(#pavGlow)"/>')
+glass = f"0,{HORIZON - 150} 330,{HORIZON - 108} 340,{HORIZON + 30} 0,{HORIZON + 58}"
+add(f'<polygon points="{glass}" fill="url(#glass)"/>')
+# light spilling out across the ground in front of it
+add(f'<polygon points="0,{HORIZON + 58} 340,{HORIZON + 30} 430,{HORIZON + 70} 0,{HORIZON + 150}" fill="url(#spill)" opacity="0.4" filter="url(#blurBig)"/>')
+# mullions: thin vertical lines in the glass, closer together with distance
+x = 8
+while x < 330:
+    t = x / 330
+    top = HORIZON - 150 + 42 * t
+    bot = HORIZON + 58 - 28 * t
+    add(f'<line x1="{x:.0f}" y1="{top:.0f}" x2="{x:.0f}" y2="{bot:.0f}" stroke="#7aa0cf" stroke-width="1" opacity="0.6"/>')
+    x += 34 - 18 * t
+# a horizontal transom line
+add(f'<line x1="0" y1="{HORIZON - 40}" x2="335" y2="{HORIZON - 28}" stroke="#7aa0cf" stroke-width="1" opacity="0.5"/>')
+# branching columns: a trunk splitting into a V that holds up the roof
+for cx, base, scale in ((70, HORIZON + 52, 1.0), (190, HORIZON + 43, 0.85), (290, HORIZON + 34, 0.72)):
+    split = base - 95 * scale
+    roof_l = HORIZON - 168 + 0.13 * (cx - 50)
+    add(f'<line x1="{cx}" y1="{base}" x2="{cx}" y2="{split:.0f}" stroke="#9fb6da" stroke-width="{4 * scale:.1f}"/>')
+    for dx in (-48, 48):
+        add(f'<line x1="{cx}" y1="{split:.0f}" x2="{cx + dx * scale:.0f}" y2="{roof_l + 0.13 * dx * scale:.0f}" '
+            f'stroke="#9fb6da" stroke-width="{3 * scale:.1f}"/>')
+# the roof: a thin dark slab overhanging the glass, tilted towards the vanishing point
+add(f'<polygon points="-10,{HORIZON - 176} 378,{HORIZON - 120} 378,{HORIZON - 112} -10,{HORIZON - 160}" fill="#0d1436"/>')
+add(f'<polygon points="-10,{HORIZON - 160} 378,{HORIZON - 112} 378,{HORIZON - 109} -10,{HORIZON - 154}" fill="#e9f4ff" opacity="0.8"/>')
 
-def jagged(x0, x1, base, height, n, jitter):
-    """Peaks for a ridge: a broad hump with irregular shoulders."""
-    pts = []
-    for i in range(n + 1):
-        t = i / n
-        x = x0 + (x1 - x0) * t
-        bump = jitter * (1.8 if i % 2 else -0.6)            # alternate peaks and saddles
-        y = base - height * math.sin(math.pi * t) ** 0.6 - bump - rng.uniform(-jitter, jitter) * 0.6
-        pts.append((x, y))
-    return pts
+# Lamps receding to the right, getting smaller and closer together
+x, s = 455, 1.0
+while x < W + 10 and s > 0.15:
+    base = HORIZON + 26 * s
+    top = base - 120 * s
+    add(f'<line x1="{x:.0f}" y1="{base:.0f}" x2="{x:.0f}" y2="{top:.0f}" stroke="#0b1230" stroke-width="{max(1, 3 * s):.1f}"/>')
+    style = f"--d:{rng.uniform(2.5, 5):.1f}s;--o:-{rng.uniform(0, 4):.1f}s"
+    add(f'<g class="lamp" style="{style}"><circle cx="{x:.0f}" cy="{top:.0f}" r="{34 * s:.0f}" fill="url(#halo)"/>'
+        f'<circle cx="{x:.0f}" cy="{top:.0f}" r="{max(1.2, 4 * s):.1f}" fill="#fff8e6"/></g>')
+    x += 95 * s
+    s *= 0.78
 
-
-# Mountains, far to near: each layer darker and less hazy (atmospheric perspective)
-ridge(640, jagged(-40, 520, 640, 125, 16, 12) + jagged(430, 860, 640, 155, 14, 13), "#8a7f98")
-add(f'<rect x="0" y="520" width="{W}" height="140" fill="url(#hazeUp)"/>')
-ridge(660, jagged(-60, 380, 660, 85, 12, 8) + jagged(300, 860, 660, 105, 16, 9), "#5d5d7e")
-add(f'<rect x="0" y="590" width="{W}" height="80" fill="url(#hazeUp)" opacity="0.6"/>')
-ridge(690, jagged(-40, 300, 690, 45, 10, 5) + jagged(260, 860, 690, 38, 14, 5), "#41435f")
-
-
-def building(x, w, h, color, lit_chance, rim=None):
-    """A flat block with an optional sunlit edge and a few windows switching on."""
-    y = FLOOR - h
-    add(f'<rect x="{x:.0f}" y="{y:.0f}" width="{w:.0f}" height="{h + 2:.0f}" fill="{color}"/>')
-    if rim:
-        add(f'<rect x="{x:.0f}" y="{y:.0f}" width="{max(2, w * 0.18):.0f}" height="{h + 2:.0f}" fill="{rim}" opacity="0.55"/>')
-    rows, cols = int(h // 11), int(w // 9)
-    for r in range(1, rows):
-        for c in range(cols):
-            if rng.random() < lit_chance:
-                color_w = rng.choice(WINDOW_LIGHTS)
-                a = round(rng.uniform(0.55, 0.95), 2)
-                style = f"--a:{a};--d:{rng.uniform(3, 9):.1f}s;--o:-{rng.uniform(0, 9):.1f}s"
-                add(f'<rect class="on" style="{style}" x="{x + 3 + c * 9:.0f}" y="{y + r * 11:.0f}" '
-                    f'width="4" height="5" fill="{color_w}" opacity="{a}" filter="url(#soft)"/>')
-
-
-# Downtown: a small cluster of towers off-centre, catching the last light on one side
-towers = [(318, 34, 180), (356, 46, 235), (408, 30, 150), (444, 40, 205), (290, 26, 120), (490, 28, 110)]
-for x, w, h in towers:
-    building(x, w, h, "#2c2f4c", 0.18, rim="#c98f86")
-# the tallest tower gets a crown, as LA's skyline does
-add('<polygon points="356,535 402,535 393,518 365,518" fill="#2c2f4c"/>')
-add('<rect x="377" y="498" width="3" height="20" fill="#2c2f4c"/>')
-add('<circle cx="378.5" cy="497" r="2.5" fill="#ff6a5a" opacity="0.9" class="tw" style="--a:0.9;--d:1.2s;--o:0s"/>')
-
-# The sprawl: long, low blocks stretching across the whole width
-x = -10
-while x < W:
-    w, h = rng.uniform(30, 90), rng.uniform(14, 48)
-    if not (280 < x < 520 and h > 30):  # keep the downtown cluster readable
-        building(x, w, h, "#232540", 0.10)
-    x += w + rng.uniform(-6, 4)
-x = -20
-while x < W:
-    w, h = rng.uniform(40, 110), rng.uniform(8, 26)
-    building(x, w, h, "#1b1d33", 0.07)
-    x += w + rng.uniform(-8, 2)
-
-# A plain dark floor for the player to stand on
-add(f'<rect x="0" y="{FLOOR}" width="{W}" height="{H - FLOOR}" fill="url(#floor)"/>')
+# A pair of distant tail lights near the pavilion, the only warm red in the scene
+for dx in (0, 14):
+    add(f'<circle cx="{372 + dx}" cy="{HORIZON + 14}" r="7" fill="url(#tail)"/>'
+        f'<circle cx="{372 + dx}" cy="{HORIZON + 14}" r="1.6" fill="#ffd0c8"/>')
 
 add("</svg>")
 Path(__file__).resolve().parent.parent.joinpath("css", "scene.svg").write_text("\n".join(out))
