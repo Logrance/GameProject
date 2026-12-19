@@ -41,6 +41,26 @@ def lamps():
     return out
 
 
+def ridge(seed, height, rough):
+    """A hill line as polygon points: a few broad humps, then midpoint
+    displacement for small, uneven peaks. height = tallest rise above the horizon."""
+    r = random.Random(seed)
+    # broad shape: control points every ~130px, joined with straight lines
+    xs = list(range(0, W + 131, 130))
+    ys = [r.uniform(0.35, 1.0) * height for _ in xs]
+    pts = [(x, y) for x, y in zip(xs, ys)]
+    # add detail: split each segment and nudge the midpoint, smaller each pass
+    amp = rough
+    for _ in range(4):
+        out = []
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            out.append((x0, y0))
+            out.append(((x0 + x1) / 2, (y0 + y1) / 2 + r.uniform(-amp, amp)))
+        out.append(pts[-1])
+        pts, amp = out, amp * 0.55
+    return " ".join(f"{x:.0f},{HORIZON - max(4, y):.0f}" for x, y in pts if x <= W + 20)
+
+
 # ---------------------------------------------------------------- still layer
 def still_svg():
     o = []
@@ -64,11 +84,11 @@ def still_svg():
     </defs>""")
     add(f'<rect width="{W}" height="{HORIZON + 5}" fill="url(#sky)"/>')
 
-    # gentle mountains: two soft rolling ridges far behind the forecourt
-    add(f'<path d="M0,{HORIZON - 40} Q120,{HORIZON - 95} 260,{HORIZON - 70} T520,{HORIZON - 88} '
-        f'T{W},{HORIZON - 60} L{W},{HORIZON} L0,{HORIZON} Z" fill="#30438a"/>')
-    add(f'<path d="M0,{HORIZON - 20} Q180,{HORIZON - 55} 360,{HORIZON - 35} T{W},{HORIZON - 42} '
-        f'L{W},{HORIZON} L0,{HORIZON} Z" fill="#243373"/>')
+    # low, natural ridgelines like distant hills at dusk: broad shapes with small
+    # irregular peaks and near-flat stretches; the further away, the paler
+    for seed, height, rough, colour in ((11, 88, 10, "#2f4290"), (23, 62, 8, "#27387d"), (37, 36, 5, "#1f2c69")):
+        pts = ridge(seed, height, rough)
+        add(f'<polygon points="{pts} {W},{HORIZON} 0,{HORIZON}" fill="{colour}"/>')
     add(f'<rect x="0" y="{HORIZON - 9}" width="{W}" height="14" fill="#1a2350"/>')
 
     # the forecourt and one faint kerb line
