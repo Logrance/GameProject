@@ -1,3 +1,6 @@
+const STEP_MS = 1000 / 60;   // one game step = 1/60 of a second
+const MAX_FRAME_MS = 250;    // the most real time we'll catch up in one frame
+
 class GameObject {
     constructor(posX, posY, width, height) {
         // save the four values on this
@@ -142,12 +145,30 @@ class Game {
         this.blocks = [];
         this.timeLeft = 60;
         this.frame = 0;
-        this.loopid = null;
+        this.running = false;
+        this.lastTime = 0;
+        this.accumulator = 0;
     }
 
     start() {
         // start game loop
-        this.loopId = setInterval(() => this.update(), 1000/60);
+        this.running = true;
+        this.lastTime = performance.now();
+        requestAnimationFrame((now) => this.loop(now));
+    }
+
+    loop(now) {
+        if (!this.running) return;
+
+        this.accumulator += Math.min(now - this.lastTime, MAX_FRAME_MS);
+        this.lastTime = now;
+
+        while (this.running && this.accumulator >= STEP_MS) {
+            this.update();
+            this.accumulator -= STEP_MS;
+        }
+
+        requestAnimationFrame((now) => this.loop(now));
     }
 
     spawnBlock() {
@@ -206,7 +227,7 @@ class Game {
     }
 
     end() {
-        clearInterval(this.loopId);
+        this.running = false;
 
         if (this.player.imageCounter >= 5) {
             window.location.href = "winner.html";
